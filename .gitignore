@@ -9,3 +9,4 @@
 !ghostty/**
 !starship.toml
 !.gitignore
+*

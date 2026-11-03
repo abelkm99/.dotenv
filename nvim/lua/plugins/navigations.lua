@@ -40,8 +40,13 @@ return {
 		},
 		config = function()
 			require("oil").setup({
-        watch_for_changes = true,
-      })
+				watch_for_changes = true,
+				keymaps = {
+					-- oil binds these to select_split/refresh; keep them as window navigation
+					["<C-h>"] = false,
+					["<C-l>"] = false,
+				},
+			})
 		end,
 	},
 

@@ -27,7 +27,9 @@ local is_mac = vim.fn.has("macunix") == 1
 local select_tab_script = vim.fn.expand("~/.config/neovide/select-tab.applescript")
 
 local function scale_by(delta)
-	vim.g.neovide_scale_factor = vim.g.neovide_scale_factor * delta
+	local scale = (vim.g.neovide_scale_factor or 1.0) * delta
+	-- clamp, otherwise held-down zoom runs off into an unreadable window
+	vim.g.neovide_scale_factor = math.min(math.max(scale, 0.5), 4.0)
 end
 
 local function setup_options()
@@ -97,8 +99,10 @@ local function setup_navigation(mods)
 	for key, cmd in pairs(nav_cmds) do
 		local rhs = "<Cmd>" .. cmd .. "<CR>"
 		for _, mod in ipairs(mods) do
-			vim.keymap.set({ "n", "t" }, "<" .. mod .. "-" .. key .. ">", rhs,
-				{ silent = true, desc = cmd })
+			local lhs = "<" .. mod .. "-" .. key .. ">"
+			vim.keymap.set({ "n", "t" }, lhs, rhs, { silent = true, desc = cmd })
+			-- insert mode has to drop back to normal first, or the key is eaten by the buffer
+			vim.keymap.set("i", lhs, "<Esc>" .. rhs, { silent = true, desc = cmd })
 		end
 	end
 end

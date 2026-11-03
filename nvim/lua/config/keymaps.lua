@@ -97,10 +97,13 @@ vim.keymap.set("n", "<leader>x", ":.lua<CR>")
 vim.keymap.set("v", "<leader>x", ":lua<CR>")
 
 --  See `:help wincmd` for a list of all window commands
-vim.keymap.set("n", "<C-h>", "<C-w><C-h>", { desc = "Move focus to the left window" })
-vim.keymap.set("n", "<C-l>", "<C-w><C-l>", { desc = "Move focus to the right window" })
-vim.keymap.set("n", "<C-j>", "<C-w><C-j>", { desc = "Move focus to the lower window" })
-vim.keymap.set("n", "<C-k>", "<C-w><C-k>", { desc = "Move focus to the upper window" })
+for key, dir in pairs({ h = "left", j = "lower", k = "upper", l = "right" }) do
+	local desc = "Move focus to the " .. dir .. " window"
+	vim.keymap.set("n", "<C-" .. key .. ">", "<C-w>" .. key, { desc = desc })
+	-- leave insert/terminal mode first, otherwise the wincmd is swallowed by the buffer
+	vim.keymap.set("i", "<C-" .. key .. ">", "<Esc><C-w>" .. key, { desc = desc })
+	vim.keymap.set("t", "<C-" .. key .. ">", "<C-\\><C-n><C-w>" .. key, { desc = desc })
+end
 
 vim.opt.signcolumn = "yes"
 vim.keymap.set("n", "<S-l>", ":BufferLineCycleNext<CR>")
