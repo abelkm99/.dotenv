@@ -48,7 +48,7 @@ return {
 		dependencies = { "rktjmp/lush.nvim" },
 	},
 	{ "sainnhe/sonokai", lazy = false, priority = 1000 },
-	{ "nyoom-engineering/oxocarbon.nvim", lazy = false, priority = 1000 },
+	{ "nyoom-engineering/oxocarbon.nvim", lazy = false, priority = 1000, build = false },
 	{ "rmehri01/onenord.nvim", lazy = false, priority = 1000 },
 	{ "savq/melange-nvim", name = "melange", lazy = false, priority = 1000 },
 	{ "marko-cerovac/material.nvim", lazy = false, priority = 1000 },

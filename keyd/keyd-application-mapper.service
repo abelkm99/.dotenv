@@ -1,0 +1,16 @@
+[Unit]
+Description=Mac-style app-aware shortcuts for KDE (keyd)
+After=graphical-session.target
+PartOf=graphical-session.target
+
+[Service]
+Type=simple
+# newgrp uses the newly granted group without requiring a session logout.
+ExecStart=/usr/bin/newgrp keyd -c '/usr/local/bin/keyd-application-mapper'
+Environment=KDE_SESSION_VERSION=6
+Environment=PYTHONUNBUFFERED=1
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=graphical-session.target

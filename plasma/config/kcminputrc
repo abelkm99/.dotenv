@@ -1,0 +1,14 @@
+[Keyboard]
+KeyRepeat=repeat
+RepeatDelay=300
+RepeatRate=35
+
+[Libinput][2][14][ETPS/2 Elantech Touchpad]
+NaturalScroll=true
+PointerAcceleration=0.400
+ScrollFactor=3
+
+[Libinput][2][14][ETPS/2 Elantech TrackPoint]
+NaturalScroll=false
+PointerAcceleration=0.400
+ScrollFactor=3

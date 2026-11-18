@@ -1,0 +1,3 @@
+# Allow the active local user to read this touchpad for three-finger Overview.
+# Does not grant access to keyboards or other input devices.
+SUBSYSTEM=="input", KERNEL=="event*", ENV{ID_INPUT_TOUCHPAD}=="1", ATTRS{name}=="ETPS/2 Elantech Touchpad", TAG+="uaccess"

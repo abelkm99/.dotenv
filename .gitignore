@@ -1,12 +1,28 @@
+# Track only explicitly managed dotfiles and setup documentation.
 *
+!.gitignore
+!README.md
 !nvim/
 !nvim/**
-!nvim/lsp/
-!nvim/lsp/**
 !wezterm/
 !wezterm/**
 !ghostty/
 !ghostty/**
 !starship.toml
-!.gitignore
-*
+!zsh/
+!zsh/**
+!keyd/
+!keyd/**
+!plasma/
+!plasma/**
+!deskflow/
+!deskflow/**
+!docs/
+!docs/**
+
+# Generated files are not configuration.
+.DS_Store
+**/node_modules/
+**/.cache/
+**/*.log
+**/*~

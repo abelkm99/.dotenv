@@ -1,0 +1,13 @@
+[AC][SuspendAndShutdown]
+AutoSuspendAction=0
+LidAction=0
+
+[Battery][SuspendAndShutdown]
+AutoSuspendAction=1
+LidAction=1
+InhibitLidActionWhenExternalMonitorPresent=false
+
+[LowBattery][SuspendAndShutdown]
+AutoSuspendAction=1
+LidAction=1
+InhibitLidActionWhenExternalMonitorPresent=false

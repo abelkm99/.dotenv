@@ -268,7 +268,7 @@ local theme_map = {
 -- fires → apply_ghostty_theme re-applies → ColorScheme would write again.
 local applying_from_ghostty = false
 local nvim_to_ghostty = {
-  ["gruvbox-material"] = "Gruvbox dark",
+  ["gruvbox-material"] = "Gruvbox Dark",
   ["catppuccin"] = "Catppuccin Mocha",
   ["catppuccin-mocha"] = "Catppuccin Mocha",
   ["catppuccin-frappe"] = "Catppuccin Frappe",

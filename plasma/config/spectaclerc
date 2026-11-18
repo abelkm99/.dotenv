@@ -1,0 +1,5 @@
+[General]
+clipboardGroup=1
+
+[GuiConfig]
+quitAfterSaveCopyExport=true

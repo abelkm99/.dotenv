@@ -1,0 +1,17 @@
+[PlasmaViews][Panel 23]
+floating=1
+panelLengthMode=1
+panelVisibility=1
+shell=org.kde.plasma.desktop
+
+[PlasmaViews][Panel 23][Defaults]
+offset=0
+thickness=56
+
+[PlasmaViews][Panel 47]
+floating=0
+shell=org.kde.plasma.desktop
+
+[PlasmaViews][Panel 47][Defaults]
+offset=0
+thickness=32
