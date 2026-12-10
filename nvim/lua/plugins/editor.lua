@@ -57,6 +57,11 @@ return {
 					-- separator_style = "thin",
 					always_show_bufferline = true,
 				},
+				highlights = {
+					-- Empty area right of the tabs: use the colorscheme's tabline
+					-- color instead of bufferline's own near-black shade.
+					fill = { bg = { attribute = "bg", highlight = "TabLineFill" } },
+				},
 			})
 		end,
 	},
