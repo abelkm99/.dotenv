@@ -8,6 +8,8 @@
 !wezterm/**
 !ghostty/
 !ghostty/**
+!rex/
+!rex/**
 !starship.toml
 !zsh/
 !zsh/**

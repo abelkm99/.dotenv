@@ -58,7 +58,7 @@ return {
 			vim.keymap.set({ "n", "t" }, "<Char-0xB1>", "<CMD>NavigatorDown<CR>")
 			vim.keymap.set({ "n", "t" }, "<Char-0xB2>", "<CMD>NavigatorUp<CR>")
 			vim.keymap.set({ "n", "t" }, "<Char-0xB3>", "<CMD>NavigatorRight<CR>")
-			require("Navigator").setup({})
+			require("Navigator").setup({ mux = require("config.navigator_rex").mux() })
 		end,
 	},
 }
