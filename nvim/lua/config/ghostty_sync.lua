@@ -12,8 +12,11 @@ local vim = vim
 --                     reload (osascript on macOS, SIGUSR2 on
 --                     Linux/GTK builds).
 --
--- If ~/.config/ghostty/config doesn't exist, this module is a
--- silent no-op — no autocmds fire, no watcher is registered.
+--   Neovim → Rex:     the same ColorScheme change imports the matching
+--                     theme file into the Rex app (see trigger_rex_theme).
+--
+-- If ~/.config/ghostty/config doesn't exist, the Ghostty half is a silent
+-- no-op; the Rex half still runs (theme files live in ~/.dotenv/rex/themes).
 -- ============================================================
 
 local ghostty_config = vim.fn.expand("~/.config/ghostty/config")
@@ -268,7 +271,7 @@ local theme_map = {
 -- fires → apply_ghostty_theme re-applies → ColorScheme would write again.
 local applying_from_ghostty = false
 local nvim_to_ghostty = {
-  ["gruvbox-material"] = "Gruvbox Dark",
+  ["gruvbox-material"] = "Gruvbox dark",
   ["catppuccin"] = "Catppuccin Mocha",
   ["catppuccin-mocha"] = "Catppuccin Mocha",
   ["catppuccin-frappe"] = "Catppuccin Frappe",
@@ -494,14 +497,82 @@ local function trigger_ghostty_reload()
   end
 end
 
+-- Rex: switch the whole Rex app (every window) to the same theme. Rex's own
+-- themes don't include Ghostty's, so import a Ghostty-format theme file, which
+-- also selects it. Works without Ghostty installed: the files for every theme
+-- named in nvim_to_ghostty are kept in ~/.dotenv/rex/themes. Only inside a Rex
+-- pane. Needs Rex Settings → General → Remote Control on; without it Rex
+-- refuses, and we warn once per nvim.
+local ghostty_theme_dirs = {
+  vim.fn.expand("~/.config/rex/themes"),
+  vim.fn.expand("~/.config/ghostty/themes"),
+  "/Applications/Ghostty.app/Contents/Resources/ghostty/themes",
+  "/usr/share/ghostty/themes",
+}
+local rex_warned = false
+local function rex_warn(msg)
+  if rex_warned then return end
+  rex_warned = true
+  vim.schedule(function()
+    vim.notify("[ghostty-sync] Rex theme not changed: " .. msg, vim.log.levels.WARN)
+  end)
+end
+local function trigger_rex_theme(name)
+  if not vim.env.REX_BLOCK or vim.fn.executable("rex") == 0 then return end
+  local path
+  for _, dir in ipairs(ghostty_theme_dirs) do
+    if vim.uv.fs_stat(dir .. "/" .. name) then
+      path = dir .. "/" .. name
+      break
+    end
+  end
+  if not path then return rex_warn("no Ghostty theme file named " .. name) end
+  -- A relaunched Rex app leaves its old client listed as "lost", which makes a
+  -- plain `rex do` ambiguous. Send the import to every connected app client.
+  -- Rex keeps separate light and dark themes and only shows the one for its
+  -- current appearance, so also switch the appearance to match the theme:
+  -- light when the theme file's background is bright, else dark. Falls back
+  -- to nvim's 'background' if the file has no background color.
+  local mode = vim.o.background == "light" and "light" or "dark"
+  for _, line in ipairs(vim.fn.readfile(path)) do
+    local hex = line:match("^%s*background%s*=%s*#?(%x%x%x%x%x%x)%s*$")
+    if hex then
+      local r, g, b = tonumber(hex:sub(1, 2), 16), tonumber(hex:sub(3, 4), 16), tonumber(hex:sub(5, 6), 16)
+      mode = (0.299 * r + 0.587 * g + 0.114 * b) > 128 and "light" or "dark"
+      break
+    end
+  end
+  vim.system({ "rex", "client", "ls", "--json" }, { text = true }, function(ls)
+    if ls.code ~= 0 then return rex_warn(vim.trim(ls.stderr or "")) end
+    local ok, data = pcall(vim.json.decode, ls.stdout)
+    local sent = false
+    for _, c in ipairs(ok and type(data) == "table" and data.clients or {}) do
+      if c.info and c.info.kind == "app" and c.connection_state == "connected" then
+        sent = true
+        vim.system({ "rex", "-C", c.client_id, "do", "client.theme.import", "path=" .. path }, { text = true }, function(res)
+          if res.code ~= 0 then return rex_warn(vim.trim(res.stderr or "")) end
+          vim.system({ "rex", "-C", c.client_id, "do", "client.appearance.switch_mode", "mode=" .. mode }, { text = true }, function(r)
+            if r.code ~= 0 then rex_warn(vim.trim(r.stderr or "")) end
+          end)
+        end)
+      end
+    end
+    if not sent then rex_warn("no connected Rex app") end
+  end)
+end
+
 -- Apply the Ghostty-side theme on nvim startup so they begin in sync.
 vim.api.nvim_create_autocmd("VimEnter", {
+  -- nested: let :colorscheme fire ColorScheme so plugins (diffbandit, etc.)
+  -- re-apply their highlight groups after `hi clear`.
+  nested = true,
   callback = apply_ghostty_theme,
 })
 
 -- BufWritePost: instant trigger when ghostty/config is saved from inside nvim.
 -- More reliable than fs_poll for the common case (atomic-save semantics).
 vim.api.nvim_create_autocmd("BufWritePost", {
+  nested = true,
   callback = function(args)
     if vim.fn.fnamemodify(args.file, ":p") == ghostty_config then
       vim.notify("[ghostty-sync] BufWritePost → applying", vim.log.levels.INFO)
@@ -521,7 +592,6 @@ local pending_ghostty_name
 local debounce_timer = vim.uv.new_timer()
 vim.api.nvim_create_autocmd("ColorScheme", {
   callback = function(args)
-    if not ghostty_available then return end
     if applying_from_ghostty then return end
     local ghostty_name = resolve_ghostty_name(args.match)
     if not ghostty_name then return end
@@ -531,6 +601,8 @@ vim.api.nvim_create_autocmd("ColorScheme", {
       local target = pending_ghostty_name
       pending_ghostty_name = nil
       if not target then return end
+      trigger_rex_theme(target)
+      if not ghostty_available then return end
       if read_ghostty_theme() == target then return end
       if set_ghostty_theme(target) then
         vim.notify("[ghostty-sync] nvim → Ghostty: " .. target, vim.log.levels.INFO)
