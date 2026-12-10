@@ -15,6 +15,12 @@ local vim = vim
 -- g:neovide is unset, so terminal nvim on either OS is untouched.
 -- ============================================================
 
+local function setup_cursor_config()
+  -- neovide cursor animation config
+  vim.g.neovide_cursor_animation_length = 0
+  vim.g.neovide_cursor_trail_size = 0
+end
+
 local M = {}
 
 local ZOOM_STEP = 1.10
@@ -113,6 +119,8 @@ function M.setup()
 	end
 
 	setup_options()
+  -- setup_cursor_config()
+
 
 	if is_mac then
 		setup_zoom("D")
