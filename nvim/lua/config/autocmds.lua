@@ -24,7 +24,8 @@ vim.api.nvim_create_autocmd("TextYankPost", {
   desc = "Highlight when yanking (copying) text",
   group = vim.api.nvim_create_augroup("kickstart-highlight-yank", { clear = true }),
   callback = function()
-    vim.hl.on_yank()
+    -- vim.hl.hl_op() replaces the deprecated vim.hl.on_yank() in 0.13.
+    if vim.hl.hl_op then vim.hl.hl_op() else vim.hl.on_yank() end
   end,
 })
 

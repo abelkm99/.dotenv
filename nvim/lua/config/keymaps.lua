@@ -125,34 +125,30 @@ vim.api.nvim_set_keymap("v", "<", "<gv", { noremap = true, silent = true })
 -- open configuration
 vim.keymap.set("n", "<leader>Lc", ":e $MYVIMRC<CR>", { noremap = true, silent = true, desc = "Open init.lua" })
 
---- resize pan
+--- resize pane
 
-vim.keymap.set({"n","t"}, "<A-l>", function()
+-- Grow/shrink the current window. nvim_win_resize() is 0.13+; older Nvim
+-- (e.g. CachyOS until its package updates) uses the deprecated setters.
+local function resize_win(dw, dh)
 	local win = vim.api.nvim_get_current_win()
-	local width = vim.api.nvim_win_get_width(win)
-	vim.api.nvim_win_set_width(win, width + 5)
-end, { noremap = true, silent = true, desc = "Increase pane width" })
+	local width = dw ~= 0 and vim.api.nvim_win_get_width(win) + dw or -1
+	local height = dh ~= 0 and vim.api.nvim_win_get_height(win) + dh or -1
+	if vim.api.nvim_win_resize then
+		pcall(vim.api.nvim_win_resize, win, width, height, {})
+	else
+		if width ~= -1 then pcall(vim.api.nvim_win_set_width, win, width) end
+		if height ~= -1 then pcall(vim.api.nvim_win_set_height, win, height) end
+	end
+end
 
-vim.keymap.set({"n","t"}, "<A-h>", function()
-	local win = vim.api.nvim_get_current_win()
-	local width = vim.api.nvim_win_get_width(win)
-	vim.api.nvim_win_set_width(win, width - 5)
-end, { noremap = true, silent = true, desc = "Decrease pane width" })
+local resize = {
+	h = { -5, 0, "Decrease pane width" },
+	l = { 5, 0, "Increase pane width" },
+	j = { 0, 5, "Increase pane height" },
+	k = { 0, -5, "Decrease pane height" },
+}
 
-vim.keymap.set({"n","t"}, "<A-j>", function()
-	local win = vim.api.nvim_get_current_win()
-	local height = vim.api.nvim_win_get_height(win)
-	vim.api.nvim_win_set_height(win, height + 5)
-end, { noremap = true, silent = true, desc = "Increase pane height" })
-
-vim.keymap.set({"n","t"}, "<A-k>", function()
-	local win = vim.api.nvim_get_current_win()
-	local height = vim.api.nvim_win_get_height(win)
-	vim.api.nvim_win_set_height(win, height - 5)
-end, { noremap = true, silent = true, desc = "Decrease pane height" })
-
--- map for the values sent from wezterm
-
+-- Rex/WezTerm send Alt+hjkl to nvim as these chars (see rex/init.lua).
 local super_vim_keys_map_alt = {
 	h = 0x2591,
 	j = 0x2592,
@@ -160,32 +156,10 @@ local super_vim_keys_map_alt = {
 	l = 0x2588,
 }
 
--- map h
-vim.keymap.set("n", vim.fn.nr2char(super_vim_keys_map_alt["h"]), function()
-	local win = vim.api.nvim_get_current_win()
-	local width = vim.api.nvim_win_get_width(win)
-	vim.api.nvim_win_set_width(win, width - 5)
-end, { noremap = true, silent = true })
-
--- map l
-vim.keymap.set("n", vim.fn.nr2char(super_vim_keys_map_alt["l"]), function()
-	local win = vim.api.nvim_get_current_win()
-	local width = vim.api.nvim_win_get_width(win)
-	vim.api.nvim_win_set_width(win, width + 5)
-end, { noremap = true, silent = true })
-
--- map j
-vim.keymap.set("n", vim.fn.nr2char(super_vim_keys_map_alt["j"]), function()
-	local win = vim.api.nvim_get_current_win()
-	local height = vim.api.nvim_win_get_height(win)
-	vim.api.nvim_win_set_height(win, height + 5)
-end, { noremap = true, silent = true })
-
--- map k
-vim.keymap.set("n", vim.fn.nr2char(super_vim_keys_map_alt["k"]), function()
-	local win = vim.api.nvim_get_current_win()
-	local height = vim.api.nvim_win_get_height(win)
-	vim.api.nvim_win_set_height(win, height - 5)
-end, { noremap = true, silent = true })
+for key, r in pairs(resize) do
+	local fn = function() resize_win(r[1], r[2]) end
+	vim.keymap.set({ "n", "t" }, "<A-" .. key .. ">", fn, { noremap = true, silent = true, desc = r[3] })
+	vim.keymap.set("n", vim.fn.nr2char(super_vim_keys_map_alt[key]), fn, { noremap = true, silent = true, desc = r[3] })
+end
 
 -- Neovide-specific settings and keymaps live in config/neovide.lua.
