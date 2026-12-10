@@ -1,6 +1,7 @@
 return {
 	{
 		"L3MON4D3/LuaSnip",
+		lazy = true, -- loaded by nvim-cmp
 		dependencies = {
 			"saadparwaiz1/cmp_luasnip",
 			"rafamadriz/friendly-snippets",
@@ -8,6 +9,7 @@ return {
 	},
 	{
 		"hrsh7th/nvim-cmp",
+		event = { "InsertEnter", "CmdlineEnter" },
 		config = function()
 			local icons = require("plugins.icons.icons")
 			local cmp = require("cmp")
@@ -213,6 +215,7 @@ return {
 	},
 	{
 		"zbirenbaum/copilot-cmp",
+		event = "InsertEnter",
 		config = function()
 			require("copilot_cmp").setup()
 		end,
@@ -235,6 +238,7 @@ return {
     },
     {
       "williamboman/mason-lspconfig.nvim",
+      event = "VeryLazy", -- only ensures servers are installed
       config = function()
         require("mason-lspconfig").setup({
           ensure_installed = { "lua_ls", "rust_analyzer", "ts_ls" },

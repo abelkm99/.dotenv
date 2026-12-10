@@ -5,7 +5,7 @@ return {
 	{
 		"ibhagwan/fzf-lua",
 		dependencies = { "nvim-tree/nvim-web-devicons" },
-		lazy = false,
+		cmd = "FzfLua",
 		config = function()
 			require("fzf-lua").setup({})
 		end,
@@ -60,6 +60,9 @@ return {
 	},
 	{
 		"nvim-telescope/telescope-ui-select.nvim",
+		-- Not loaded at startup: fzf-lua provides vim.ui.select (config/autocmds.lua),
+		-- and it already replaced this whenever both loaded.
+		lazy = true,
 		config = function()
 			-- This is your opts table
 			require("telescope").setup({

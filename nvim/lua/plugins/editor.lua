@@ -20,6 +20,7 @@ return {
 			"MunifTanjim/nui.nvim",
 			{
 				"3rd/image.nvim",
+				lazy = true,
 				build = false, -- Use ImageMagick CLI instead of LuaRocks.
 				opts = { processor = "magick_cli" },
 			},
@@ -69,10 +70,8 @@ return {
 		"nvim-lualine/lualine.nvim",
 		dependencies = { "nvim-tree/nvim-web-devicons" },
 		config = function()
-			local handle = io.popen("whoami")
-			local whoami = handle:read("*a")
-			handle:close()
-			whoami = whoami:gsub("^%s*(.-)%s*$", "%1")
+			-- Read the username directly instead of running `whoami` on every start.
+			local whoami = vim.uv.os_get_passwd().username
 
 			local os = function()
 				return " "
@@ -187,12 +186,14 @@ return {
 	},
 	{
 		"windwp/nvim-ts-autotag",
+		event = "InsertEnter",
 		config = function()
 			require("nvim-ts-autotag").setup({})
 		end,
 	},
 	{ -- Add indentation guides even on blank lines
 		"lukas-reineke/indent-blankline.nvim",
+		event = { "BufReadPost", "BufNewFile" },
 		-- Enable `lukas-reineke/indent-blankline.nvim`
 		-- See `:help ibl`
 		main = "ibl",
@@ -200,6 +201,7 @@ return {
 	},
 	{
 		"ThePrimeagen/refactoring.nvim",
+		event = "VeryLazy",
 		dependencies = {
      "lewis6991/async.nvim",
 		},
@@ -210,7 +212,8 @@ return {
 	{
 		"ThePrimeagen/harpoon",
 		branch = "harpoon2",
-		requires = { { "nvim-lua/plenary.nvim" } },
+		event = "VeryLazy",
+		dependencies = { "nvim-lua/plenary.nvim" },
 		name = "harpoon", -- optional
 		config = function()
 			local harpoon = require("harpoon")
@@ -250,9 +253,11 @@ return {
 	},
 	{
 		"theHamsta/nvim-dap-virtual-text",
+		lazy = true,
 	},
 	{
 		"mistricky/codesnap.nvim",
+		cmd = { "CodeSnap", "CodeSnapSave", "CodeSnapASCII" },
 		tag = "v2.0.0-beta.17",
 		config = function()
 			require("codesnap").setup({
@@ -278,6 +283,7 @@ return {
 		"MeanderingProgrammer/markdown.nvim",
 		main = "render-markdown",
 		opts = {},
+		ft = { "markdown" },
 		name = "render-markdown", -- Only needed if you have another plugin named markdown.nvim
 		dependencies = { "nvim-treesitter/nvim-treesitter", "echasnovski/mini.nvim" }, -- if you use the mini.nvim suite
 		-- dependencies = { 'nvim-treesitter/nvim-treesitter', 'echasnovski/mini.icons' }, -- if you use standalone mini plugins

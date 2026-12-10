@@ -69,7 +69,11 @@ vim.api.nvim_create_autocmd("VimEnter", {
     -- vim.cmd.colorscheme("catppuccin")
     -- vim.cmd.colorscheme("rose-pine")
 
-    local fzf = require("fzf-lua")
-    fzf.register_ui_select()
+    -- Use fzf-lua for vim.ui.select, but load fzf-lua only the first time a
+    -- select menu opens (keeps it out of startup).
+    vim.ui.select = function(...)
+      require("fzf-lua").register_ui_select()
+      return vim.ui.select(...)
+    end
   end,
 })
