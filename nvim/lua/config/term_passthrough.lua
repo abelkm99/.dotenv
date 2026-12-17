@@ -10,11 +10,12 @@
 --   OSC 9 / 9;4 / 777;notify  notifications and progress: forwarded as is
 --   OSC 7501                  agent-state protocol (Rex). The child queries
 --                             support with `7501;?` and only reports state
---                             (`7501;state=working:...`) if the terminal
---                             answers. We ask the host once at startup, answer
---                             children with the host's own reply, and forward
---                             state reports. No host reply means no answer, so
---                             other terminals behave as before.
+--                             (`7501;state=working:...`, also per background
+--                             task) if the terminal answers. We ask the host
+--                             once at startup, answer children with the
+--                             host's own reply, and forward every report. No
+--                             host reply means no answer, so other terminals
+--                             behave as before.
 
 local group = vim.api.nvim_create_augroup("config.term_passthrough", { clear = true })
 
@@ -60,8 +61,10 @@ vim.api.nvim_create_autocmd("TermRequest", {
       if agent_caps and chan > 0 then
         pcall(vim.api.nvim_chan_send, chan, agent_caps .. "\a")
       end
-    elseif seq:match("^\027%]7501;state=") then
-      agent_bufs[ev.buf] = not seq:match("^\027%]7501;state=clear") or nil
+    elseif seq:match("^\027%]7501;") then
+      -- Every report, including child records (background tasks) and their
+      -- removal, whatever form it takes. Only a bare `state=clear` ends all.
+      agent_bufs[ev.buf] = seq ~= "\027]7501;state=clear" or nil
       forward(seq, term)
     elseif seq:match("^\027%]9;4;") then
       -- Progress: 9;4;0 clears, any other state is active.
