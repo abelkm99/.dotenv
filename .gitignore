@@ -10,6 +10,8 @@
 !ghostty/**
 !rex/
 !rex/**
+!openlogi/
+!openlogi/config.toml
 !starship.toml
 !zsh/
 !zsh/**

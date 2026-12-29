@@ -13,6 +13,7 @@ the same files, so Git sees the edits without a sync step:
 | `~/.config/nvim` | `nvim/` |
 | `~/.config/ghostty` | `ghostty/` |
 | `~/.config/rex` | `rex/` |
+| `~/.config/openlogi/config.toml` | `openlogi/config.toml` |
 | `~/.config/wezterm` | `wezterm/` |
 | `~/.config/starship.toml` | `starship.toml` |
 
@@ -31,7 +32,8 @@ ln -s ~/.dotenv/APP ~/.config/APP
 Then add a row to the table above. On the other machine, after pulling, run only
 the `ln -s` line (move or delete any existing `~/.config/APP` first). Exceptions
 are files that may hold secrets or that an app rewrites wholesale; see `~/.zshrc`
-below and the snapshots section.
+below and the snapshots section. OpenLogi links only `config.toml`, because its
+folder also holds the running agent's sockets, locks, and backups.
 
 The gesture user service is also linked to
 `plasma/thinkpad-overview-gesture.service`; its compiled binary is not tracked.
