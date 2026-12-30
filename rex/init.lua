@@ -18,6 +18,96 @@ rex.bind("ctrl+7", "client.tab.goto", { index = 7 })       -- :47
 rex.bind("ctrl+8", "client.tab.goto", { index = 8 })       -- :48
 rex.bind("ctrl+9", "client.tab.goto", { index = 9 })       -- :49
 
+-- rex.call follows the focused session. Query the Mac CLI outside that context.
+local cli = os.getenv("HOME") .. "/Library/Application Support/com.superlogical.rex/"
+  .. "RexServer/Versions/Current/Rex Server.app/Contents/MacOS/rex"
+local function mac_query(method)
+  local result, err = rex.exec({ cli, "api", "call", method },
+    { env = { REX_SERVER = false, REX_BLOCK = false } })
+  if not result then error(err, 0) end
+  if not result.ok then error(result.stderr, 0) end
+  return rex.json.decode(result.stdout)
+end
+
+-- Always pick from the Mac. Resolve the selection on the session owner only afterwards.
+local function split_destination(server, target, current)
+  if not server then return target.id end
+  local endpoint = target.endpoints[1]
+  if current and current.endpoints[1] == endpoint then return nil end
+  local owner = rex.server(server)
+  local hosts, err = owner.call("hosts.list")
+  if not hosts then error(tostring(err), 0) end
+  for _, host in ipairs(hosts.hosts or {}) do
+    if host.endpoints[1] == endpoint then return host.id end
+  end
+  local answer = rex.ui.pick{
+    title = "Save " .. target.label .. " on " .. server .. "?",
+    items = { { id = "save", title = "Add host and split", subtitle = endpoint }, "Cancel" },
+  }
+  if answer ~= "save" then return false end
+  local stored, failure = owner.call("hosts.put", {
+    host = { label = target.label, endpoints = { endpoint } },
+  })
+  if not stored then error(tostring(failure), 0) end
+  return stored.host.id
+end
+
+-- Choose the terminal host before splitting the original pane.
+local function bind_host_split(key, direction)
+  local name = "pick_host_split_" .. direction
+  local title = "Split " .. direction .. " on host…"
+  rex.action{
+    name = name,
+    title = title,
+    run = function(ctx)
+      local server = ctx.server
+      local hosts = mac_query("hosts.list")
+      local items = { { id = "mac", title = "Mac (local)" } }
+      local targets, current = {}, nil
+      for _, host in ipairs(hosts.hosts or {}) do
+        targets[host.id] = host
+        if host.label == server then current = host end
+        table.insert(items, { id = host.id, title = host.label })
+      end
+      local choice, why = rex.ui.pick{ title = title, items = items }
+      if why == "unsupported" then error("This Rex client cannot show the host picker", 0) end
+      if not choice then return end
+      local target = targets[choice]
+      if choice == "mac" then
+        target = { label = "Mac" }
+        if server then
+          local status = mac_query("server.status")
+          local https = status and status.tailscale and status.tailscale.https
+          if not https or not https.url then error("Mac Rex Tailscale endpoint unavailable", 0) end
+          target.endpoints = { https.url }
+        end
+      end
+      local destination = split_destination(server, target, current)
+      if destination == false then return end
+      local command = { cli }
+      if server then
+        table.insert(command, "-S")
+        table.insert(command, server)
+      end
+      table.insert(command, "split")
+      table.insert(command, "-b")
+      table.insert(command, ctx.block_id)
+      table.insert(command, "--split=" .. direction)
+      if destination then
+        table.insert(command, "--host")
+        table.insert(command, destination)
+      end
+      local result, failure = rex.exec(command)
+      if not result then error(failure, 0) end
+      if not result.ok then error(result.stderr, 0) end
+    end,
+  }
+  rex.bind(key, name)
+end
+
+bind_host_split("cmd+shift+i", "right")
+bind_host_split("cmd+shift+o", "below")
+
 -- WezTerm: ~/.config/wezterm/wezterm.lua
 rex.bind("cmd+enter", "client.window.fullscreen.toggle")   -- :102 ToggleFullScreen
 
