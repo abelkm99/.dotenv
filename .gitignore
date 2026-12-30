@@ -1,35 +1,8 @@
-# Track only explicitly managed dotfiles and setup documentation.
-*
-!.gitignore
-!README.md
-!nvim/
-!nvim/**
-!wezterm/
-!wezterm/**
-!ghostty/
-!ghostty/**
-!rex/
-!rex/**
-!openlogi/
-!openlogi/config.toml
-!starship.toml
-!zsh/
-!zsh/**
-!keyd/
-!keyd/**
-!plasma/
-!plasma/**
-!deskflow/
-!deskflow/**
-!docs/
-!docs/**
+# Local Claude Code settings
+.claude/
 
-# Generated files are not configuration.
+# Lock file openlogi creates at runtime
+openlogi/config.toml.lock
+
+# macOS
 .DS_Store
-**/node_modules/
-**/.cache/
-**/*.log
-**/*~
-
-# Machine-specific Claude Code permissions.
-**/.claude/settings.local.json
