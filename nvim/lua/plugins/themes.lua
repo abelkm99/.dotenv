@@ -64,7 +64,16 @@ return {
 	{ "kepano/flexoki-neovim", name = "flexoki", lazy = false, priority = 1000 },
 	{ "vague-theme/vague.nvim", lazy = false, priority = 1000 },
 	{ "datsfilipe/vesper.nvim", lazy = false, priority = 1000 },
-	{ "oxfist/night-owl.nvim", lazy = false, priority = 1000 },
+	{
+		"oxfist/night-owl.nvim",
+		lazy = false,
+		priority = 1000,
+		-- Its after/queries extend every colorscheme, and the vim one uses nodes that
+		-- the current vim parser no longer has, which breaks vim highlighting (noice).
+		config = function(plugin)
+			vim.opt.rtp:remove(plugin.dir .. "/after")
+		end,
+	},
 	{ "Mofiqul/adwaita.nvim", lazy = false, priority = 1000 },
 	{ "bluz71/vim-moonfly-colors", name = "moonfly", lazy = false, priority = 1000 },
 	{ "aktersnurra/no-clown-fiesta.nvim", lazy = false, priority = 1000 },
