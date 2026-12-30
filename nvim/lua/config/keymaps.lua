@@ -127,26 +127,39 @@ vim.keymap.set("n", "<leader>Lc", ":e $MYVIMRC<CR>", { noremap = true, silent = 
 
 --- resize pane
 
--- Grow/shrink the current window. nvim_win_resize() is 0.13+; older Nvim
--- (e.g. CachyOS until its package updates) uses the deprecated setters.
-local function resize_win(dw, dh)
-	local win = vim.api.nvim_get_current_win()
-	local width = dw ~= 0 and vim.api.nvim_win_get_width(win) + dw or -1
-	local height = dh ~= 0 and vim.api.nvim_win_get_height(win) + dh or -1
-	if vim.api.nvim_win_resize then
-		pcall(vim.api.nvim_win_resize, win, width, height, {})
-	else
-		if width ~= -1 then pcall(vim.api.nvim_win_set_width, win, width) end
-		if height ~= -1 then pcall(vim.api.nvim_win_set_height, win, height) end
-	end
+-- Alt+hjkl pushes the border on that side of the current window, whether an nvim
+-- split or a Rex pane is behind it. With nothing on that side, the opposite
+-- border follows in the same direction, which shrinks the window.
+local resize = {
+	h = { opposite = "l", step = -5, desc = "Push left border" },
+	l = { opposite = "h", step = 5, desc = "Push right border" },
+	j = { opposite = "k", step = 5, desc = "Push lower border" },
+	k = { opposite = "j", step = -5, desc = "Push upper border" },
+}
+
+-- Move the border between the current window and its nvim neighbour on `side`.
+-- Returns false when there is no neighbour there.
+local function move_border(side, step)
+	local cur, neighbour = vim.fn.winnr(), vim.fn.winnr(side)
+	if neighbour == cur then return false end
+	-- Vim moves a window's right or bottom border, so for the other two sides
+	-- move the neighbour's.
+	local win = (side == "l" or side == "j") and cur or neighbour
+	local move = (side == "h" or side == "l") and vim.fn.win_move_separator or vim.fn.win_move_statusline
+	move(win, step)
+	return true
 end
 
-local resize = {
-	h = { -5, 0, "Decrease pane width" },
-	l = { 5, 0, "Increase pane width" },
-	j = { 0, 5, "Increase pane height" },
-	k = { 0, -5, "Decrease pane height" },
-}
+local function push(key)
+	local r = resize[key]
+	if move_border(key, r.step) then return end
+	local toward_end = key == "l" or key == "j"
+	local sides = { toward_end and "before" or "after" }
+	if vim.fn.winnr(r.opposite) == vim.fn.winnr() then
+		sides[2] = toward_end and "after" or "before"
+	end
+	require("config.navigator_rex").resize(key, sides, function() move_border(r.opposite, r.step) end)
+end
 
 -- Rex/WezTerm send Alt+hjkl to nvim as these chars (see rex/init.lua).
 local super_vim_keys_map_alt = {
@@ -157,9 +170,9 @@ local super_vim_keys_map_alt = {
 }
 
 for key, r in pairs(resize) do
-	local fn = function() resize_win(r[1], r[2]) end
-	vim.keymap.set({ "n", "t" }, "<A-" .. key .. ">", fn, { noremap = true, silent = true, desc = r[3] })
-	vim.keymap.set("n", vim.fn.nr2char(super_vim_keys_map_alt[key]), fn, { noremap = true, silent = true, desc = r[3] })
+	local fn = function() push(key) end
+	vim.keymap.set({ "n", "t" }, "<A-" .. key .. ">", fn, { noremap = true, silent = true, desc = r.desc })
+	vim.keymap.set("n", vim.fn.nr2char(super_vim_keys_map_alt[key]), fn, { noremap = true, silent = true, desc = r.desc })
 end
 
 -- Neovide-specific settings and keymaps live in config/neovide.lua.
