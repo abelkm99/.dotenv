@@ -30,3 +30,6 @@
 **/.cache/
 **/*.log
 **/*~
+
+# Machine-specific Claude Code permissions.
+**/.claude/settings.local.json
