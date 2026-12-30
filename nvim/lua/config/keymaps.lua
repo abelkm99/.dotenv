@@ -125,34 +125,43 @@ vim.api.nvim_set_keymap("v", "<", "<gv", { noremap = true, silent = true })
 -- open configuration
 vim.keymap.set("n", "<leader>Lc", ":e $MYVIMRC<CR>", { noremap = true, silent = true, desc = "Open init.lua" })
 
---- resize pan
+--- resize pane
 
-vim.keymap.set({"n","t"}, "<A-l>", function()
-	local win = vim.api.nvim_get_current_win()
-	local width = vim.api.nvim_win_get_width(win)
-	vim.api.nvim_win_set_width(win, width + 5)
-end, { noremap = true, silent = true, desc = "Increase pane width" })
+-- Alt+hjkl pushes the border on that side of the current window, whether an nvim
+-- split or a Rex pane is behind it. With nothing on that side, the opposite
+-- border follows in the same direction, which shrinks the window.
+local resize = {
+	h = { opposite = "l", step = -5, desc = "Push left border" },
+	l = { opposite = "h", step = 5, desc = "Push right border" },
+	j = { opposite = "k", step = 5, desc = "Push lower border" },
+	k = { opposite = "j", step = -5, desc = "Push upper border" },
+}
 
-vim.keymap.set({"n","t"}, "<A-h>", function()
-	local win = vim.api.nvim_get_current_win()
-	local width = vim.api.nvim_win_get_width(win)
-	vim.api.nvim_win_set_width(win, width - 5)
-end, { noremap = true, silent = true, desc = "Decrease pane width" })
+-- Move the border between the current window and its nvim neighbour on `side`.
+-- Returns false when there is no neighbour there.
+local function move_border(side, step)
+	local cur, neighbour = vim.fn.winnr(), vim.fn.winnr(side)
+	if neighbour == cur then return false end
+	-- Vim moves a window's right or bottom border, so for the other two sides
+	-- move the neighbour's.
+	local win = (side == "l" or side == "j") and cur or neighbour
+	local move = (side == "h" or side == "l") and vim.fn.win_move_separator or vim.fn.win_move_statusline
+	move(win, step)
+	return true
+end
 
-vim.keymap.set({"n","t"}, "<A-j>", function()
-	local win = vim.api.nvim_get_current_win()
-	local height = vim.api.nvim_win_get_height(win)
-	vim.api.nvim_win_set_height(win, height + 5)
-end, { noremap = true, silent = true, desc = "Increase pane height" })
+local function push(key)
+	local r = resize[key]
+	if move_border(key, r.step) then return end
+	local toward_end = key == "l" or key == "j"
+	local sides = { toward_end and "before" or "after" }
+	if vim.fn.winnr(r.opposite) == vim.fn.winnr() then
+		sides[2] = toward_end and "after" or "before"
+	end
+	require("config.navigator_rex").resize(key, sides, function() move_border(r.opposite, r.step) end)
+end
 
-vim.keymap.set({"n","t"}, "<A-k>", function()
-	local win = vim.api.nvim_get_current_win()
-	local height = vim.api.nvim_win_get_height(win)
-	vim.api.nvim_win_set_height(win, height - 5)
-end, { noremap = true, silent = true, desc = "Decrease pane height" })
-
--- map for the values sent from wezterm
-
+-- Rex/WezTerm send Alt+hjkl to nvim as these chars (see rex/init.lua).
 local super_vim_keys_map_alt = {
 	h = 0x2591,
 	j = 0x2592,
@@ -160,32 +169,10 @@ local super_vim_keys_map_alt = {
 	l = 0x2588,
 }
 
--- map h
-vim.keymap.set("n", vim.fn.nr2char(super_vim_keys_map_alt["h"]), function()
-	local win = vim.api.nvim_get_current_win()
-	local width = vim.api.nvim_win_get_width(win)
-	vim.api.nvim_win_set_width(win, width - 5)
-end, { noremap = true, silent = true })
-
--- map l
-vim.keymap.set("n", vim.fn.nr2char(super_vim_keys_map_alt["l"]), function()
-	local win = vim.api.nvim_get_current_win()
-	local width = vim.api.nvim_win_get_width(win)
-	vim.api.nvim_win_set_width(win, width + 5)
-end, { noremap = true, silent = true })
-
--- map j
-vim.keymap.set("n", vim.fn.nr2char(super_vim_keys_map_alt["j"]), function()
-	local win = vim.api.nvim_get_current_win()
-	local height = vim.api.nvim_win_get_height(win)
-	vim.api.nvim_win_set_height(win, height + 5)
-end, { noremap = true, silent = true })
-
--- map k
-vim.keymap.set("n", vim.fn.nr2char(super_vim_keys_map_alt["k"]), function()
-	local win = vim.api.nvim_get_current_win()
-	local height = vim.api.nvim_win_get_height(win)
-	vim.api.nvim_win_set_height(win, height - 5)
-end, { noremap = true, silent = true })
+for key, r in pairs(resize) do
+	local fn = function() push(key) end
+	vim.keymap.set({ "n", "t" }, "<A-" .. key .. ">", fn, { noremap = true, silent = true, desc = r.desc })
+	vim.keymap.set("n", vim.fn.nr2char(super_vim_keys_map_alt[key]), fn, { noremap = true, silent = true, desc = r.desc })
+end
 
 -- Neovide-specific settings and keymaps live in config/neovide.lua.

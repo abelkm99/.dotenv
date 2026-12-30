@@ -159,6 +159,7 @@ return {
 },
 	{
 		"lewis6991/gitsigns.nvim",
+		event = "VeryLazy",
 		-- keys = {
 		-- 	{ "<leader>gl", "<cmd>Gitsigns blame_line<cr>", desc = "Git blame line" },
 		-- 	{ "<leader>gd", "<cmd>Gitsigns diffthis<cr>",   desc = "Git Diff" },

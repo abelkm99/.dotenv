@@ -13,25 +13,28 @@ the same files, so Git sees the edits without a sync step:
 | `~/.config/nvim` | `nvim/` |
 | `~/.config/ghostty` | `ghostty/` |
 | `~/.config/rex` | `rex/` |
+| `~/.config/openlogi/config.toml` | `openlogi/config.toml` |
 | `~/.config/wezterm` | `wezterm/` |
 | `~/.config/starship.toml` | `starship.toml` |
 
 ### Adding a new app
 
 Every new user config goes in as a symlink, never a copy. Move the live
-folder into the repository, link it back, and allow it in `.gitignore`
-(which ignores everything by default):
+folder into the repository and link it back:
 
 ```sh
 mv ~/.config/APP ~/.dotenv/APP
 ln -s ~/.dotenv/APP ~/.config/APP
-# .gitignore: add  !APP/  and  !APP/**
 ```
+
+Git tracks everything not listed in `.gitignore`, so check `git status` for
+secrets, locks, or caches before committing, and ignore those there.
 
 Then add a row to the table above. On the other machine, after pulling, run only
 the `ln -s` line (move or delete any existing `~/.config/APP` first). Exceptions
 are files that may hold secrets or that an app rewrites wholesale; see `~/.zshrc`
-below and the snapshots section.
+below and the snapshots section. OpenLogi links only `config.toml`, because its
+folder also holds the running agent's sockets, locks, and backups.
 
 The gesture user service is also linked to
 `plasma/thinkpad-overview-gesture.service`; its compiled binary is not tracked.
