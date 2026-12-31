@@ -1,6 +1,6 @@
 return {
   -- Start the language server
-  cmd = { "uvx", "ty", "server" },  -- official docs say: use the `server` subcommand :contentReference[oaicite:0]{index=0}
+  cmd = { vim.fn.stdpath("data") .. "/mason/bin/ty", "server" },
 
   filetypes = { "python" },
 

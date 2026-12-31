@@ -4,7 +4,7 @@ vim.lsp.enable({
   "clangd",
 	"lua_ls",
 	"ruff",
-	"pyrefly",
+	"ty",
 	-- "pyright",
 	-- "ty",
 	"yamlls",
