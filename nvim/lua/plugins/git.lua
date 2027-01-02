@@ -4,6 +4,25 @@ return {
     dependencies = {
         { "nvim-tree/nvim-web-devicons", lazy = true },
     },
+    config = function()
+        require("diffview").setup({})
+
+        -- Stack the two sides top/bottom when nvim is taller than it is wide.
+        -- A character cell is about twice as tall as it is wide.
+        local function pick_layout()
+            local tall = vim.o.columns < vim.o.lines * 2
+            local layout = tall and "diff2_vertical" or "diff2_horizontal"
+            local view = require("diffview.config").get_config().view
+            view.default.layout = layout
+            view.file_history.layout = layout
+        end
+
+        pick_layout()
+        vim.api.nvim_create_autocmd("VimResized", {
+            group = vim.api.nvim_create_augroup("diffview_auto_layout", { clear = true }),
+            callback = pick_layout,
+        })
+    end,
     keys = {
         {
             "<leader>e",
