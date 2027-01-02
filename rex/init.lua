@@ -1,4 +1,4 @@
--- Rex config, migrated from Ghostty, WezTerm and iTerm2.
+-- Rex config, migrated from Ghostty and WezTerm.
 
 -- Ghostty: ~/.config/ghostty/config
 rex.bind("cmd+i", "pane.split", { direction = "right" })   -- :28 (also WezTerm :85)
@@ -111,9 +111,6 @@ bind_host_split("cmd+shift+o", "below")
 -- WezTerm: ~/.config/wezterm/wezterm.lua
 rex.bind("cmd+enter", "client.window.fullscreen.toggle")   -- :102 ToggleFullScreen
 
--- iTerm2: Default profile Keyboard Map, 0x2d-0x40000 (hex 0x1f)
-rex.bind("ctrl+-", "pane.send_key", { key = "ctrl+shift+-" })
-
 -- WezTerm: smart Cmd/Alt+hjkl (wezterm.lua bind_super_key_to_vim).
 -- When nvim/vim is the pane's foreground program, type the private char that
 -- nvim maps (Navigator.nvim for Cmd, split resize for Alt); nvim moves to the
@@ -132,6 +129,10 @@ local function is_vim(block_id)
   return name == "nvim" or name == "vim"
 end
 
+local proc = io.open("/proc/version", "r")
+local is_linux = proc ~= nil
+if proc then proc:close() end
+
 rex.action{
   name  = "vim_aware_pane",
   title = "Navigate or Resize Pane (Vim Aware)",
@@ -147,7 +148,10 @@ rex.action{
     if args.mods == "alt" then
       rex.client.queue("pane.resize", { direction = dir, amount = 5 })
     else
-      rex.client.queue("pane.focus", { direction = dir, wrap = false })
+      -- Rex Rune (the Linux client) rejects pane.focus with any extra argument.
+      local focus = { direction = dir }
+      if not is_linux then focus.wrap = false end
+      rex.client.queue("pane.focus", focus)
     end
   end,
 }
@@ -155,4 +159,8 @@ rex.action{
 for _, key in ipairs({ "h", "j", "k", "l" }) do
   rex.bind("cmd+" .. key, "vim_aware_pane", { key = key, mods = "cmd" })
   rex.bind("alt+" .. key, "vim_aware_pane", { key = key, mods = "alt" })
+  -- On Linux, keyd and Deskflow both turn the Command position into Ctrl.
+  if is_linux then
+    rex.bind("ctrl+" .. key, "vim_aware_pane", { key = key, mods = "cmd" })
+  end
 end
