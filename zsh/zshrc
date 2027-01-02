@@ -11,6 +11,16 @@ HISTSIZE=10000
 SAVEHIST=10000
 setopt HIST_IGNORE_SPACE HIST_IGNORE_ALL_DUPS SHARE_HISTORY
 
+# The Rex server can start before the desktop session, so its shells lack the
+# display variables that wl-copy (Neovim's clipboard) needs. Take them from
+# the systemd user session.
+if [[ -n "$REX_BLOCK" && -z "$WAYLAND_DISPLAY" ]] && (( $+commands[systemctl] )); then
+  for _line in ${(f)"$(systemctl --user show-environment 2>/dev/null)"}; do
+    [[ "$_line" == (WAYLAND_DISPLAY|DISPLAY)=* ]] && export "$_line"
+  done
+  unset _line
+fi
+
 if [[ -r "$ZSH/oh-my-zsh.sh" ]]; then
   source "$ZSH/oh-my-zsh.sh"
 else
