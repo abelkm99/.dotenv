@@ -13,7 +13,7 @@ command = zsh
 background-opacity = 1
 clipboard-read = allow
 clipboard-write = deny
-theme = Ayu
+theme = Cathode Amber
 
 copy-on-select = clipboard
 bold-is-bright = true

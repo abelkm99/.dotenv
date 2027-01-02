@@ -43,6 +43,13 @@ local skip_own_writes = true
 local own_write_ttl_ms = 3000  -- how long to honor "we just wrote this"
 local last_own_write = { theme = nil, ts = 0 }
 
+-- solarized.nvim picks its palette from 'background'; set it so switching
+-- from a light theme doesn't leave it light.
+local function solarized_dark()
+  vim.o.background = "dark"
+  vim.cmd.colorscheme("solarized")
+end
+
 -- Ghostty theme name → nvim colorscheme. String values run :colorscheme
 -- directly; function values handle plugins where the variant is selected
 -- via setup() or vim.o.background.
@@ -81,14 +88,10 @@ local theme_map = {
   ["Rose Pine Dawn"] = "rose-pine-dawn",
 
   -- Solarized
-  ["Solarized Dark Higher Contrast"] = "solarized",
-  ["Solarized Dark Patched"] = "solarized",
-  ["iTerm2 Solarized Dark"] = "solarized",
-  ["iTerm2 Solarized Light"] = function()
-    pcall(require, "solarized")
-    vim.o.background = "light"
-    vim.cmd.colorscheme("solarized")
-  end,
+  ["Solarized Dark Higher Contrast"] = solarized_dark,
+  ["Solarized Dark Patched"] = solarized_dark,
+  ["iTerm2 Solarized Dark"] = solarized_dark,
+  ["iTerm2 Solarized Light"] = "solarized-light",
 
   -- Dracula
   ["Dracula"] = "dracula",
@@ -263,6 +266,9 @@ local theme_map = {
 
   -- No Clown Fiesta
   ["No Clown Fiesta"] = "no-clown-fiesta",
+
+  -- Cathode Amber (local: nvim/colors/cathode-amber.lua)
+  ["Cathode Amber"] = "cathode-amber",
 }
 
 -- Reverse map: nvim colorscheme name → preferred Ghostty theme name.
@@ -289,7 +295,10 @@ local nvim_to_ghostty = {
   ["rose-pine"] = "Rose Pine",
   ["rose-pine-moon"] = "Rose Pine Moon",
   ["rose-pine-dawn"] = "Rose Pine Dawn",
-  ["solarized"] = "Solarized Dark Higher Contrast",
+  ["solarized"] = function()
+    return vim.o.background == "light" and "iTerm2 Solarized Light" or "Solarized Dark Higher Contrast"
+  end,
+  ["solarized-light"] = "iTerm2 Solarized Light",
   ["dracula"] = "Dracula",
   ["nord"] = "Nord",
   ["onedark"] = "Atom One Dark",
@@ -374,6 +383,7 @@ local nvim_to_ghostty = {
   end,
   ["moonfly"] = "Moonfly",
   ["no-clown-fiesta"] = "No Clown Fiesta",
+  ["cathode-amber"] = "Cathode Amber",
 }
 
 local function resolve_ghostty_name(nvim_scheme)
